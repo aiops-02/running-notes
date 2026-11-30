@@ -1,0 +1,166 @@
+SLI, SLO, SLA, Error Budget, Burn Rate
+
+we are gathering metrics. CPU, Memory, Disk, up, mysql_up, nginx_up... are these telling us how the end user feels?
+
+SRE -> How end user experience about our system? How much % of bad experience is acceptable?
+
+CPU -> 95% but every user is happy. -> not a problem
+CPU -> 10%, but users are not able to add expenses or read expenses. -> problem
+
+SLI -> Service Level Indicator. What can we measure for good user experience
+SLO -> Service Level Objective. Our internal target for this good user experience. Here window is 1 month.
+SLA -> Service level agreement -> Promise to our client. if breaches we need to penality
+
+Food delivery
+=============
+here company says 99% of the deliveries should be in 30min. if crosses 30minutes we will give your order for free.
+they give promocode if crosses 30min. 20% discount in next order
+
+96-98% -> 10% bill amount deduction
+95-96% -> 20% bill amount deduction
+
+SLA -> 98%
+SLO -> > SLA = 99%
+
+SLO = good things / total valid things
+
+user requests failed -> Not available. We are receiving 5XX requets
+user experience is slow -> Latency. >1sec
+
+Requests based -> count of requests successful.
+Time based -> How much time for one request
+
+What is valid, what is invalid, what is good
+
+2XX 				-> Valid, Good
+3XX 				-> Valid, Good
+4XX 				-> Valid, Good
+5XX 				-> Valid, Bad
+health checks 		-> Invalid
+
+Latency
+========
+99% of the requests should be served in less than 500ms.
+
+Error Budget
+=============
+Budget -> 30,000 month
+window -> 30 days. SLO/SLA window
+budget per day -> 1000/day
+
+Burn rate = actual spend / 1000
+
+spend	burn rate		Description
+=====	=========		===========
+1000	1				On track
+1200	>1				Spending more, we will run the budget early
+800		<1				Saving. We will have money left at the end
+
+6 days -> 4000
+
+percentage of time = 6/30 -> 20% of time
+4000/6000 -> 66% I spent, I saved 33% in 6 days
+
+Burn rate
+=========
+daily 1000 -> 30 days
+daily 2000 -> 15 days -> burn rate -> 2X
+daily 6000 -> 5 days -> burn rate -> 6X
+daily 15,000 -> 2 days -> burn rate -> 15X
+
+SLO -> Window -> 30 days
+=======================
+10,000 request per hour
+720 hours per month
+72,00,000 requests per month
+
+SLA -> 99% promise
+SLO -> 99.5%
+
+43,200 minutes -> up
+95% UP. 5% error -> 2160 minutes down -> 36 hours
+98% UP. 2% error -> 864 minutes down -> 14.4 hours
+99% UP. 1% error -> 432 minutes -> 7.2 hours
+99.5% UP. 0.5% error -> 216 minutes -> 3.6 hours
+99.6% UP. 0.4% error -> 172.8 minutes
+99.9 UP. 0.1% error -> 43.2 minutes
+99.99.              -> 4.32 minutes
+
+SLO -> 99.5%
+error budget -> 0.5%. We are allowed for 5 out of 100 requests failure
+
+50 requests can be failed in 1hour.
+36,000 can be failed in 1 month
+
+We need rate of burning to be careful or correct the errors.
+
+out of 10,000 requests we got 720 failures
+error budget = 50 is our error budget
+burn rate = actual failure/allowed budget
+		  = 720/50 = 14.4X
+
+14.4/720 -> 1.958% -> 1 hour
+
+1			-> 1.958
+51.07hr		-> 100%
+2days
+we can't afford 1 hour failure. So we can short window of 5minutes
+
+5minutes we get 833 requests -> 829 requests should get success
+4.165 requests are allowed to failed
+
+cricket
+=======
+20 overs
+19 overs completed
+
+just 1 over left, captain should select bowler
+
+4 overs, 3 overs he gave 5runs per over. 4th over 20 runs/over
+4 overs, 3 overs he gave 10 runs per over. 4th over he gave 5 runs/over
+
+we should consider both... overall and recent
+
+5minutes window and then 1hour window
+=====================================
+5 minutes, 1min mysql is down
+
+% of down for down -> 20%
+% of down for 1hour -> 1.67
+% of down for 30 days -> very low
+
+wait for 2min...something is wrong
+
+short window -> if burn rate is high -> something is wrong, alert is active.
+long window -> is it serious 
+
+burn rate = actual errors/allowed errors
+		  = 100/50 = 2X
+		  15 days
+per 5min window, per 1hr window
+
+per 30 days -> just for reporting
+
+100 requests per hour.
+69,600 requests success
+
+100 fail
+100/69,700 -> 0.143%
+
+5minutes
+========
+1min -> 20%
+2min -> 40%
+3min -> 60%
+4min -> 80%
+5min -> 100% down
+
+
+SLO -> 99.5
+SLI -> 99.396
+
+0.604/0.5 -> 9.2X
+budget = 1-1.2 = -0.2 = -20% budget
+					  = -820%
+
+histogram_quantile(0.99, http_request_seconds_total) -> 

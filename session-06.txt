@@ -1,0 +1,124 @@
+https://api.slack.com/apps
+
+slack URL: https://hooks.slack.com/services/<TEAM_ID>/<CHANNEL_ID>/<WEBHOOK_TOKEN>
+
+curl -X POST -H 'Content-type: application/json' --data '{"text":"Hello, World!"}' https://hooks.slack.com/services/<TEAM_ID>/<CHANNEL_ID>/<WEBHOOK_TOKEN>
+
+<GMAIL_APP_PASSWORD>
+info@joindevops.com
+
+printf 'Subject: SMTP test\n\nHello from monitoring VM\n' > /tmp/mail.txt
+
+curl -v --ssl-reqd --url 'smtp://smtp.gmail.com:587' \
+  --user "info@joindevops.com:$(sudo cat /etc/alertmanager/secrets/smtp_password)" \
+  --mail-from 'info@joindevops.com' \
+  --mail-rcpt 'm.sivakmrreddy@gmail.com' \
+  -T /tmp/mail.txt 2>&1 | grep -E '^[<>] (2|3|5)|AUTH|curl:'
+  
+  
+echo -n 'https://hooks.slack.com/services/<TEAM_ID>/<CHANNEL_ID>/<WEBHOOK_TOKEN>' | sudo tee /etc/alertmanager/secrets/slack_webhook >/dev/null
+ echo -n '<GMAIL_APP_PASSWORD>' | sudo tee /etc/alertmanager/secrets/smtp_password >/dev/null
+ 
+ 
+sudo tee /etc/alertmanager/alertmanager.yml >/dev/null <<'EOF'
+global:
+  resolve_timeout: 5m
+  smtp_smarthost: 'smtp.gmail.com:587'
+  smtp_from: 'Expense Alerts info@joindevops.com'
+  smtp_auth_username: 'info@joindevops.com'
+  smtp_auth_password_file: '/etc/alertmanager/secrets/smtp_password'
+  smtp_require_tls: true
+
+templates:
+  - '/etc/alertmanager/templates/*.tmpl'
+
+route:
+  receiver: slack-only
+  group_by: ['alertname', 'job']
+  group_wait: 30s
+  group_interval: 5m
+  repeat_interval: 4h
+  routes:
+    - matchers:
+        - severity="critical"
+      receiver: slack-and-email
+    - matchers:
+        - severity="warning"
+      receiver: slack-only
+
+inhibit_rules:
+  - source_matchers:
+      - alertname="MySQLDown"
+    target_matchers:
+      - alertname="BackendHighErrorRate"
+
+receivers:
+  - name: slack-only
+    slack_configs:
+      - api_url_file: '/etc/alertmanager/secrets/slack_webhook'
+        channel: '#aiops-alerts'
+        send_resolved: true
+        color: '{{ if eq .Status "firing" }}danger{{ else }}good{{ end }}'
+        title: '{{ template "slack.expense.title" . }}'
+        text: '{{ template "slack.expense.text" . }}'
+
+  - name: slack-and-email
+    slack_configs:
+      - api_url_file: '/etc/alertmanager/secrets/slack_webhook'
+        channel: '#expense-alerts'
+        send_resolved: true
+        color: '{{ if eq .Status "firing" }}danger{{ else }}good{{ end }}'
+        title: '{{ template "slack.expense.title" . }}'
+        text: '{{ template "slack.expense.text" . }}'
+    email_configs:
+      - to: 'm.sivakmrreddy@gmail.com'
+        send_resolved: true
+        headers:
+          Subject: '{{ template "email.expense.subject" . }}'
+EOF
+
+sudo chown root:alertmanager /etc/alertmanager/alertmanager.yml
+sudo chmod 0640 /etc/alertmanager/alertmanager.yml
+/opt/alertmanager/amtool check-config /etc/alertmanager/alertmanager.yml
+
+
+PUBLIC_IP=$(curl -s http://checkip.amazonaws.com)
+echo $PUBLIC_IP
+
+sudo tee /etc/systemd/system/alertmanager.service >/dev/null <<EOF
+[Unit]
+Description=Prometheus Alertmanager
+Documentation=https://prometheus.io/docs/alerting/latest/alertmanager/
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+User=alertmanager
+Group=alertmanager
+Type=simple
+ExecStart=/opt/alertmanager/alertmanager \\
+  --config.file=/etc/alertmanager/alertmanager.yml \\
+  --storage.path=/var/lib/alertmanager \\
+  --web.listen-address=:9093 \\
+  --web.external-url=http://${PUBLIC_IP}:9093 \\
+  --cluster.listen-address=
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target
+EOF
+
+sudo systemctl daemon-reload
+sudo systemctl enable --now alertmanager
+systemctl cat alertmanager | grep external-url          # must show the real IP, not a placeholder
+
+Rules manager -> we will name queries, we will configure how frequently metrics should be evaluated
+
+alert rules -> how much time, what is the condition, severity, information
+
+for 1min, 1 min time it is in pending
+then it fires
+
+rules manager -> alert manager
+					if critical -> send both email and slack
+					if warning -> only slack
