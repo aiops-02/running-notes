@@ -1,0 +1,177 @@
+cardinality = how many series and how many samples
+
+metric_name -> up
+series
+up{tier="db"} -> 2
+up{tier="backend"} -> 4
+up{tier="frontend"} -> 6
+up{tier="alb"} -> 5
+
+tiers 4 * 17 -> 68
+
+up{tier="db",instance="10.2.25.25:9100"}
+up{tier="db",instance="10.2.25.26:9100"}
+
+now
+====
+up{tier="db",instance="10.2.25.25:9100"} 1
+up{tier="db",instance="10.2.25.26:9100"} 1
+
+after 15sec
+=====
+up{tier="db",instance="10.2.25.25:9100"} 1
+up{tier="db",instance="10.2.25.26:9100"} 1
+
+after 30sec
+=====
+up{tier="db",instance="10.2.25.25:9100"} 1
+up{tier="db",instance="10.2.25.26:9100"} 0
+
+http_requests_total{route="/api/expense", method="GET", status_code="200"}
+http_requests_total{route="/api/expense", method="POST", status_code="201"}
+http_requests_total{route="/api/expense", method="POST", status_code="500"}
+
+routes -> 10
+methods -> 4
+status_codes -> 6
+
+10*4*6 -> 240 series
+
+when they get post request
+=========================
+route,
+method,
+status_code,
+time
+user_id
+
+100
+
+240*100 
+240*10000 -> 2.4M series
+
+2kb
+
+4.8GB ram will be consumed by prometheus
+http_requests_total{route="/api/expense", method="POST", status_code="500",user_id="sivakumar"}
+http_requests_total{route="/api/expense", method="POST", status_code="500",user_id="ramesh"}
+http_requests_total{route="/api/expense", method="POST", status_code="500",user_id="suresh"}
+
+label selection is very important
+
+Good labels						Bad labels
+===========						==========
+method, status_code,			api/expense/1234<expense_id>
+route							user_id, email, request_id, etc...
+
+job, instance, histogram_buckets
+
+cpu mode, cpu core
+
+if you can write label values on paper or board consider it as good label
+
+prometheus_tsdb_head_series -> total number of series exist in prometheus now
+13,083
+
+head -> RAM
+2-3hr
+
+Current Min Time	2026-12-02T14:25:00Z
+Current Max Time	2026-12-02T15:07:07Z
+42min data is in RAM
+
+13175
+13721
+
+prometheus compress 120 samples into one chunk
+
+40min * 4 -> 160 times scrape
+
+160/120 -> 1.33
+
+13175 * 160
+
+21,08,000
+16,61,760
+
+4000
+
+tier=db
+method=get
+method=post
+
+for i in $(seq 1 500); do curl -s -o /dev/null https://expense.daws90s.shop/api/expenses/$i; done
+
+for i in $(seq 1 200); do echo $i; curl -s -o /dev/null https://expense.daws90s.shop/api/expense/random-$RANDOM; done
+
+/api/expense/random-1
+/api/expense/random-2
+/api/expense/random-3
+
+GET /api/expense/1234
+POST /api/expense/1234
+
+by mistake our http request has route added with id, so series went up, prometheus went down. big issue, how we fixed. what are the monitoring steps we inserted into prometheus
+
+{route="/api/expenses/:id"}
+
+1. templatise the IDS in the route
+2. unmatched route in grouped into single series called unmatched
+3. make sure no user related, request related, session related IDS are not in metrics
+
+prometheus_tsdb_head_series
+process_resident_memory_bytes{job="prometheus"} / 1024 / 1024
+scrape_duration_seconds{job="cardinality-bomb"}
+
+10 users
+======
+13,259
+RAM 161MB
+time 0.001675981
+
+1000 users
+========
+series 14,249
+RAM 168
+time 0.002783587
+
+950 -> 8MB
+8000/950
+9KB per user
+
+5000 users
+===========
+series 18251
+RAM 172
+0.01038075
+
+10000 users
+23251
+186
+0.02
+
+25MB
+10000
+
+25000/10000
+2.5KB RAM
+
+
+log, sql_query
+
+series
+number of labels
+label value length
+
+prometheus_target_scrapes_exceeded_sample_limit_total[5m]
+
+if sample limit is not exceeded -> 0
+if sample limit is exceeded -> 1
+
+0, 1
+in this 5min sample limit is hit, target will be down. we get alert too
+
+up{tier="db",instance="10.2.25.25:9100"}
+present value -> 1
+timestamp 15sec -> 0
+timestamp 30sec -> 1
