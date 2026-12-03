@@ -1,0 +1,172 @@
+SLI -> Service level indicator
+what are the indicators we make sure our end users experience is good
+1. Availability, success responses or not
+2. Latency, getting response with in the expected time may be around 500ms
+
+SLO -> Service Level objective
+Internal targets to make the system up and running most of the time
+availability -> 99.5%. out of 100 requets we make sure 99.5 requets are success
+latency -> 99% of the requests should be completed in 500ms
+
+SLA -> Service level agreement
+contract with client, breaching SLA we need to pay penalities
+availability -> 99%
+latency -> 98% of the requests should be completed in 500ms
+
+SLO > SLA
+
+Error Budget
+===========
+availability -> 1-SLI -> 0.5% or 0.005
+out of 1000 requests we have budget of 5 requests for error
+
+window
+===========
+5m, 30m, 1h, 6h, 1d, 7d, 30d
+
+Burn rate
+===========
+How fast you are consuming the error budget
+
+for example 10,000 requests in a month. error budget is 50 requests
+How fast your system is getting errors. if we get 50 errors in 1st day itself, error budget remaining 0.
+
+burn rate -> errors/allowed -> 1.
+
+availability ratio = success/total -> always less than or equal to 1. 0-1
+errors ratio = errors/total -> always less than or equal to 1. 0-1
+
+errors = 1 - availability
+
+burn rate = (1 - availability/allowed errors in that window)
+
+720hr = 30 days
+0.5% error budget -> 3.6hr
+
+5min window
+============
+total requests
+error requests
+availability
+allowed vs actual errors
+burn rate
+error budget
+
+total requests
+--------------
+route "unmatched" -> invalid traffic
+/api/health -> invalid traffic
+
+sum(increase(http_requests_total{route !~ "unmatched|/api/health.*"}[5m]))
+
+error requests
+---------------
+sum(increase(http_requests_total{route !~ "unmatched|/api/health.*", status_code =~"5.."}[5m]))
+
+availability
+============
+1-(error/total)
+
+1-(sum(rate(http_requests_total{route !~ "unmatched|/api/health.*", status_code =~"5.."}[5m]))/sum(rate(http_requests_total{route !~ "unmatched|/api/health.*"}[5m])))
+
+rules -> interval. How frequently prometheus should check the rules against metrics
+30sec -> prometheus checks every 30sec
+
+rules recording -> we can name the entire query, prometheus treats this name as metric
+
+1 - (
+            (sum(rate(http_requests_total{job="backend", route!~"unmatched|/api/health.*", status_code=~"5.."}[5m])) or vector(0))
+            /
+            sum(rate(http_requests_total{job="backend", route!~"unmatched|/api/health.*"}[5m]))
+          )
+sli:availability:ratio_5m -> it will treat it as usual metric
+
+slo:availability:objective = vector(0.995)
+slo:latency:objective = vector(0.99)
+
+burn rate[5m]
+==========
+(1-availability)/(1-slo:availability:objective)
+
+slo:availability:burn_rate5m
+(1 - sli:availability:ratio_5m)/(1-slo:availability:objective)
+
+budget
+======
+1-burn rate
+
+5min window
+==========
+200 requests
+15 errors
+1-15/200
+availability -> 92.5% 0.925
+burn rate -> 15/1 -> 15X 
+allowed errors -> 200*0.5/100 -> 1
+error budget -> 1-15 => -14
+
+allowed errors = total requests * 0.5%
+sum(increase(http_requests_total{route !~ "unmatched|/api/health.*"}[5m])) * (1 - slo:availability:objective)
+
+google SRE
+===========
+5min 1h
+
+1h -> burn rate > 0 -> there was an error but, it is resolved now
+5min -> no down time, burn rate 0 -> SLO
+
+1h -> burn rate 0,
+5min -> burn rate > 0 -> there is a problem now
+
+1h -> burn rate > 0 -> problem was there
+5min -> burn rate > 0 -> problem is there
+problem not solved
+
+1h -> burn rate < 1 -> 
+5min -> burn rate < 1 -> system is healthy
+
+2% of monthly error budget in just 1hr -> take it as serious problem, call team immidiately. you are going to consume full budget in 2 days
+5% of monthly error budget in just 6hr -> you are going to consume 100% budget in 5 days. start acting on alert(warning)
+10% of montly budget in 3 days -> you are going to consume full budget in 30 days. create a ticket and check
+
+burn rate ->
+5min window
+
+5min window, 1hr window
+1hr
+burn rate = percentage*720/window
+		= 0.02*720/1
+		= 14.4X
+		
+6hr
+burn rate = 0.05*720/6
+		  = 6
+		  
+5min, how much time gives us 14.4X burn rate
+
+14.4 = x/300*0.005
+
+out of 5min, burn rate allowed 1.5sec
+21.6sec
+out of 5min, if system is down for 21.6sec we are consuming burn rate at 14X speed
+1hr burn rate 14.4X
+
+5min -> >= 14.4x
+and
+1hr -> >=14.4X
+serious problem
+
+30min -> >= 6X
+6hr -> >= 6X
+warning 
+
+12hr -> >=1X
+3 days -> >=1X
+raise the ticket
+
+1000 -> 900
+900/1000 -> 0.9
+0.9*100 -> 90%
+
+rate -> fraction
+usage -> percentage
