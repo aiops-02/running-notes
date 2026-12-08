@@ -1,0 +1,79 @@
+target_group_arns = {
+  "alertmanager" = "arn:aws:elasticloadbalancing:us-east-1:160885265516:targetgroup/expense-alertmanager/051570f089b6b26f"
+  "frontend" = "arn:aws:elasticloadbalancing:us-east-1:160885265516:targetgroup/expense-frontend/24923a21a37396be"
+  "grafana" = "arn:aws:elasticloadbalancing:us-east-1:160885265516:targetgroup/expense-grafana/f4af9be637f7b50b"
+  "prometheus" = "arn:aws:elasticloadbalancing:us-east-1:160885265516:targetgroup/expense-prometheus/60c6c65209babe75"
+}
+
+SLACK_URL:
+SLACK_URL
+app password: app_password
+
+VM
+===
+prometheus binray download
+prometheus.yaml
+rules and alerts
+
+Statefulset
+ConfigMap
+Secrets
+Role RoleBindings
+ClusterRole ClusterRoleBindings
+SC
+PVC
+PV
+Service
+HeadlessService
+
+CRD and Operators
+=================
+CRD -> Custom Resource Definition
+
+Pod, Service, Deployment, Statefulset, etc..
+
+kind: Pod
+apiVersion: v1
+
+kind: Fruit
+apiVersion: v1
+
+there is no object Fruit found
+name, color, replicas
+
+form-16 -> a template to apply something -> CRD
+sivakumar form-16, I will fill all the required details and submit, sivakumar form-16 objects
+
+form-16 -> CRD
+sivakumar-form16 -> Object of type form-16
+
+there will be someone who checks this and take some action -> Operator
+
+ReplicationController
+ServiceController
+SecretController
+JobController
+
+We need to install one operator that checks CRD objects and take against them
+
+Operator is a program in kubernetes that continously checks for the CRD objects and call kubernetes controllers
+
+KPS stack -> Kubernetes Prometheus Stack
+
+1. Install CRD -> prometheus, alertmanager, grafana, etc...
+2. Install Operator
+
+Kind: Prometheus
+spec:
+	what are the settings you need for prometheus
+
+Kind: Grafana
+spec:
+	what are the settings you need to install grafana
+	
+Prometheus -> CRD
+Kind: Prometheus
+Spec:
+
+prometheus, grafana, alertmanager, etc are installed through kps-stack
+we installed service monitors to dynamically find the targets in expense namespace. we have black box monitor also implemented through scrape config(static configs)

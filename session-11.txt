@@ -1,0 +1,90 @@
+WAL -> write ahead log
+
+edge prometheus
+central prometheus
+
+prometheus can hold max 15days of data. edge prometheus continously stream the data to central prometheus(LTS Server), mimir, victoria metrics, thanos, etc...
+
+expense-mimir-lts
+
+remote_write reads WAL, and strem the data to mimir continously. WAL only holds 2-3hrs of data. if mimir is down remote_write stops reading the data, if it crosses 3hrs data will be lost from WAL, but stored in prometheus...
+
+shards == delivery boys == remote write workers
+2000 samples or 5sec, whichever is less
+25000 samples
+start 3 shards
+
+{"", cluster="expense-vm",component="prometheus",env="lab",instance="localhost:9090",job="prometheus",name="expense-monitoring",project="expense",remote_name="mimir",tier="monitoring",url="http://10.0.2.14:9009/api/v1/push"}
+
+1 - (
+  sum(sum_over_time(cluster:http_requests_5xx:increase1h{cluster="expense-vm"}[30d] @ 1793476800))
+  /
+  sum(sum_over_time(cluster:http_requests_valid:increase1h{cluster="expense-vm"}[30d] @ 1796068799))
+)
+
+curl -G -H "X-Scope-OrgID: expense-vm" http://10.0.2.14:9009/prometheus/api/v1/query \
+  --data-urlencode 'query=1 - (sum(sum_over_time(cluster:http_requests_5xx:increase1h{cluster="expense-vm"}[30d])) / sum(sum_over_time(cluster:http_requests_valid:increase1h{cluster="expense-vm"}[30d])))' \
+  --data-urlencode 'time=2026-12-01T00:00:00+05:30'
+  
+{
+  "Rules": [
+    {
+      "ID": "mimir-blocks-tiering",
+      "Status": "Enabled",
+      "Filter": { "Prefix": "blocks/" },
+      "Transitions": [ { "Days": 40, "StorageClass": "INTELLIGENT_TIERING" } ]
+    },
+    {
+      "ID": "abort-incomplete-uploads",
+      "Status": "Enabled",
+      "Filter": {},
+      "AbortIncompleteMultipartUpload": { "DaysAfterInitiation": 7 }
+    }
+  ]
+}
+
+aws s3api put-bucket-lifecycle-configuration --bucket expense-mimir-lts --lifecycle-configuration file://lifecycle.json
+
+push gateway
+=============
+prometheus pulls metrics from exporters/targets
+
+exporters/targets are continously running services
+
+there will be some batch jobs, job means it comes to completion. database backup jobs, etc..
+
+5sec, 50sec, 5min, etc
+
+15sec, 30 sec, 45sec, 60sec
+54sec
+
+echo "lab_hello 42" | curl --data-binary @- http://localhost:9091/metrics/job/hello/instance/manual
+
+lab_hello{instance="manual", job="hello", tier="monitoring"}	42
+
+exporters/targets
+service discovery
+rules and alerts
+relabel configs
+blackbox exporter
+promql
+sli, slo and sla
+	error budget
+	burn rate
+	short windows
+		5min+1hr
+		30min+6hr
+		12hr+3days
+cardinality
+remote wire, perm storage
+
+SLI
+-> availability
+-> latency
+
+sli:availability:rate_http5m
+sli:latency:5min
+
+SLO
+availability
+latency
