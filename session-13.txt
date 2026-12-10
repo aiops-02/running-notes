@@ -1,0 +1,60 @@
+prometheus
+===========
+collecting metrics -> from targets
+	targets
+	=======
+	1. static config
+	2. SD -> EC2 SD, ServiceMonitor
+	3. BlackBox exporter -> We provide static config to exporter with target URL and probe types
+	
+Metrics collection
+Rules
+Alert Manager
+	Where to send
+	How much to time to wait
+	Alert category
+	Grouping
+Grafana -> Visulisation
+
+Platform Team -> Infra and EKS
+Application Team -> They own namespace and applications inside it
+
+prometheus.yaml
+interval, jobs, rules.yaml, alerts.yaml
+
+alertmanager.yaml
+how much time, severity, routes, group, etc..
+
+team channel -> expense-alerts
+platform channel -> #platform-alerts
+
+when node is down, that is critical alert.. already platform team working on it..
+pod alerts -> noise -> suppress
+we get broadcast into #platform-alerts channel and one email about node is down we are working on it...
+
+SLA/SLO alerts -> they should be triggered
+
+CRD and Operator
+
+3 groups
+
+servers -> prometheus, alertmanager, grafana -> platform
+targets -> ServiceMonitors, PodMonitors, ScrapeConfig
+rules and alerts
+
+when a new project starts, app team responsibitlity is to write ServiceMonitor, which service, which namespace, labels
+
+PrometheusRule -> We need to evaluate metrics throgh some expressions and decide an alert can be raised
+
+AlertManagerConfig -> 
+
+[alertname, namespace] -> if multiple alerts have same alertname in same namespace. group them into single alert
+groupWait: 30s -> wait for 30sec for new alerts may come
+ScrapeConfig
+
+Watchdog
+========
+If the alert manager itself is down.
+
+We configured Watchdog, it continously send an alert to alertmanager, alertmanger send this alert to some thirdparty system through webhook, we configure third party system as if it is not receiving alerts in every 5min for 2 times continously then it calls us, send messages, mail, etc..
+

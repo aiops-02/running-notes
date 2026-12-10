@@ -1,0 +1,23 @@
+Structured -> JSON, MySQL, etc
+Semi structured -> log files
+
+/var/log/pods/<namespace>_<pod>_<pod-uid>/<container>/<restart-count>.log
+
+./0.log
+./1.log
+./2.log
+
+whenver alloy is stareted, it hits api-server. I want all the list of pods and its information
+
+alloy forms the path, finds the files and starts streaming the logs to loki server...
+alloy opens the connection with api-server all the time, if there any events in api server like pod creation/update/delete api server push these events to alloy
+
+
+here files are per container.
+HTTP -> request <- response -> closed
+streaming HTTP connection, response says data is chunked(data will be streamed into parts)
+
+{namespace="expense", pod="885fa206-7400-4a41-ba07-92db73c3f72e"} | json | line_format "{{.msg}}"
+
+
+curl -s -o /dev/null -w '%{http_code}\n' "https://expense.daws90s.shop/api/categories"
