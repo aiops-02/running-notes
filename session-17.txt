@@ -1,0 +1,173 @@
+GPT -> Generative pre-trained transformer
+brain cells -> neurons -> millions
+
+tokens -> everything is token in GPT, input or output is token
+
+Tokenizer -> converts words into tokens. roughly 3/4th is token
+common words -> single token
+rare words -> 
+special char -> 1 token
+
+Kustomise -> 3 tokens
+
+kubectl get pods -> 5 tokens
+
+kube -> 123
+ctl -> 456
+get
+pods
+
+weights -> 123 -> [123, -0786, 0.263]  -> 500-4000 based on the model
+
+5000 weights
+
+fixed number models learnt during training -> they feed entire info in internet, wikipedia, books, etc.. websites scrapping, manuals
+
+GPT => text predicting engine
+right question -> right answer
+vague question -> vague answer
+
+70B, 400B(parameters)
+more weights model is more accurate, but it will be slow, requires lot of resources, costly too
+
+weights and parameters are fixed per model, these are the ones model trained with
+
+token ID		weights vector
+123				[234, -09767,58384, etc]
+apple -> 
+pineapple
+
+layers -> 10+ layers
+
+I am swimming in the river, I am done. I will go sit at the bank
+I need to deposit some money, I need to go bank
+
+we ask some question? we get some answer?
+right question -> right answer
+
+context -> maximum number of tokens model can see
+
+context -> input+output+files+question?
+models are stateless
+
+every you ask the question, it carries entire history. 100k -> 1M token context
+
+they charge for input and output both
+
+input tokens -> 5 -> 2$/1M
+output tokens -> 500 -> 5$/1M
+
+2nd question -> 1000 tokens
+input tokens -> 5+500+1000 -> 1500
+response -> 1000 tokens
+
+3rd question -> 2000 tokens
+4500 tokens -> i/p
+output -> 1000
+
+GPT drops context greater than allowed window.
+new task, new chat
+
+context is like RAM -> 16GB
+
+prompt -> question we ask
+
+plan a birthday party ->
+plan a birthday party for my daughter she is 2years old. she likes  teddies very much. I want to plan in dubai, with 10members in the evening time. give me options
+
+hallucination
+=============
+if you dont give full info, model assumes that info
+
+function_name(inputs) {
+	some process
+	return o/p;
+}
+
+function_name 123 fgkadf gfdslhg
+
+spec.md -> detailed information to models
+
+goals?
+what we need
+what are the inputs required?
+what is our expected output?
+what is the problem it is going to solve
+what is out of scope to the agent?
+what agent should not do?
+how to know agent is doing good or not?
+
+trigger?
+what should cause agent to trigger?
+
+tools?
+what tools agents can use to acheive the task. what a human engineer looks into when a problem comes
+
+knowledge
+the info agent should have before it starts
+
+right model?
+complex tasks complex model
+simple tasks simple model
+
+gaurd rails
+what permissions agent should have
+what permissions it should not have
+
+
+evals
+=====
+how you evaluate agent performance
+
+how humans are doing it?
+
+we will get alert in slack/email
+we read alert name, description, timing, etc..
+
+metrics, logs, traces, github repos, dashboards, previous incidents, etc..
+
+if we dont understand -> paste the error in google
+
+in loop we search google, we will send the read the answer, again ask the question, until task is completed
+
+agent -> a program
+
+if a alert comes into alert manager
+alert manager can hit any other webhook URL. this URL is going to be our agent API URL
+
+AM sends full info in slack, email and our webhook, etc..
+
+rca-agent
+prometheus, grafana, loki, traces, github repos, previous incidents, etc...
+
+call LLM
+
+I have all this info
+prometheus, grafana, loki, traces, github repos, previous incidents, etc.
+
+backend5XX errors
+
+check the backend health, mysql is it down? or slow? check how many connection?
+check backend logs, check mysql logs?
+
+10-12 iterations, it will understand something and post us RCA
+
+
+I have EKS cluster running in us-east-1 region. I have a application expense. It get connections from public through ALB on HTTPS, here TLS will be terminated. frontend is in reactjs, backend is in nodejs 24, mysql is running as statefulset 8.4 version. namespace is expense. 
+
+I have configured kps stack, in prometheus. installed grafana, using alloy to collect logs and traces to loki and tempo. they are using s3 as backend. they are all in monitoring namespace. we have alert manager also configured. right now alert manager sending alerts to slack and email. we have dashboards available in grafana. all datasources prometheus, loki, tempo are added in grafana. code is in github repos
+this I already have in a repo, it should create new repo and this agent.
+
+what I need
+
+I need an agent running in monitoring namespace. as minimum access as possible and readonly access. agent should not have any write or action verbs except read.
+
+it should expose a webhook URL to the alert manager, so that when a alert comes it should get the notification through webhook. it should go and check metrics, logs, events, traces, it can get logs from kubernetes, grafana dashboards, github repos, etc. 
+
+it should wait for 2min when a alert comes, because an incident cause multiple alerts, it can wait and then send a message into slack that a incident is opened, I am investigating. it should investigate and post detailed RCA in MD format. we are going to have these incidents maintained in a repo. so that it can read these incidents in future for better understanding. when a incident open even it gives RCA, it should wait for 1hr more and any alerts again investigate with respect to incident..
+
+give me spec for claude code
+
+
+Builder -> generating code, subscription is enough
+Runner -> API calls, agent programs call gpt api -> seperate billing

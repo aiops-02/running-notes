@@ -1,0 +1,48 @@
+Metrics -> Prometheus
+Logs -> Alloy
+Traces -> Alloy
+Alloy is doing the observability pipleine
+
+Prometheus Metrics
+==================
+p99
+
+total seconds in last 5min
+---------------------
+total requests
+
+we cant add trace for every request in metrics, because prometheus is cumulative, here it stores the count but not every request
+But prometheus can randomly add exemplers(trace id on the graph) histogram bucket can have dots randomly with trace id link.
+
+Metrics and traces are connected through exemplers
+
+every 24hr
+python program
+	EC2 API
+	filter
+		& notags
+		& idle from last 30 days, data inout is almost less than some MB
+		& stopped & running
+	create metrics
+		metric_name -> feed info
+recording rule
+-> 24hr
+alert
+
+unused elastic ip
+stale instances
+DEV instances, stop in non business hours
+
+
+cd ~/expense-infra-eks-v1.4.0
+pkill -f "k6 run"                                     # stop the Step 2 load
+kubectl -n expense delete deploy,job,pod,pvc -l drill=true
+kubectl -n expense delete -f k8s/expense/loadtest/k6-spike.yaml --ignore-not-found
+kubectl -n expense delete -f k8s/expense/loadtest/k6-smoke.yaml --ignore-not-found
+bash drills/traces/netem.sh --clear expense mysql-0
+bash drills/db/debug-endpoints.sh off
+bash drills/db/restore-mysql.sh
+kubectl -n monitoring scale statefulset/tempo --replicas=1
+kubectl -n monitoring scale statefulset/loki --replicas=1
+	
+	
